@@ -95,6 +95,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatSuggestionTitle => '이렇게 말해보세요…';
 
   @override
+  String get chatSuggestionShow => '추천 문장 보기';
+
+  @override
   String get chatMessageTapToReveal => '탭하여 보기';
 
   @override
@@ -414,6 +417,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSuggestionTimingSub => 'AI 응답 후 제안이 나오기까지 (0초 = 즉시)';
+
+  @override
+  String get settingsSuggestionTimingFreeSub =>
+      '무료 티어는 채팅에서 \'추천 문장 보기\'를 누를 때만 가져와요 (하루 무료 횟수 절약)';
 
   @override
   String get settingsSuggestionImmediate => '즉시';

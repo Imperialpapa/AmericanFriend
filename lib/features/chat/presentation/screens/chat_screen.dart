@@ -17,6 +17,7 @@ import 'package:eng_friend/di/service_providers.dart';
 import 'package:eng_friend/features/chat/domain/entities/message.dart';
 import 'package:eng_friend/features/chat/presentation/providers/activity_recorder_provider.dart';
 import 'package:eng_friend/features/chat/presentation/providers/chat_provider.dart';
+import 'package:eng_friend/features/chat/presentation/providers/suggestion_provider.dart';
 import 'package:eng_friend/features/chat/presentation/widgets/chat_header.dart';
 import 'package:eng_friend/features/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:eng_friend/features/chat/presentation/widgets/message_bubble.dart';
@@ -76,6 +77,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         );
       }
     });
+  }
+
+  bool _isNearBottom() {
+    if (!_scrollController.hasClients) return false;
+    final position = _scrollController.position;
+    return position.maxScrollExtent - position.pixels < 120;
   }
 
   // ---- 두 손가락 핀치로 메시지 폰트 크기 조절 ----
@@ -192,6 +199,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           prev?.currentAiResponse != next.currentAiResponse) {
         _scrollToBottom();
       }
+    });
+
+    // 제안 칩은 답변보다 늦게 와서 화면 아래에 생긴다 — 맨 아래를 보고 있었으면 따라 내린다.
+    ref.listen<bool>(
+        suggestionProvider.select((s) => s.suggestions.isNotEmpty),
+        (prev, next) {
+      if (next && _isNearBottom()) _scrollToBottom();
     });
 
     return Scaffold(

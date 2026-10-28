@@ -1286,6 +1286,7 @@ class _ConversationGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final isFreeTier = settings.aiProvider == AiProviderType.freeTier;
     return _Group(
       palette: palette,
       children: [
@@ -1309,7 +1310,9 @@ class _ConversationGroup extends StatelessWidget {
         _InlineRow(
           icon: Icons.lightbulb_outline,
           title: l.settingsSuggestionTiming,
-          subtitle: l.settingsSuggestionTimingSub,
+          subtitle: isFreeTier
+              ? l.settingsSuggestionTimingFreeSub
+              : l.settingsSuggestionTimingSub,
           palette: palette,
           child: Row(
             children: [
@@ -1331,8 +1334,10 @@ class _ConversationGroup extends StatelessWidget {
                   label: settings.suggestionDelaySec == 0
                       ? l.settingsSuggestionImmediate
                       : '${settings.suggestionDelaySec}s',
-                  onChanged: (v) =>
-                      notifier.setSuggestionDelay(v.round()),
+                  // 무료 티어는 버튼을 눌러야 가져와서 대기 시간이 쓰이지 않는다.
+                  onChanged: isFreeTier
+                      ? null
+                      : (v) => notifier.setSuggestionDelay(v.round()),
                 ),
               ),
             ],

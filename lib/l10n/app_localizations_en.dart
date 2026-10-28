@@ -95,6 +95,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSuggestionTitle => 'Try saying…';
 
   @override
+  String get chatSuggestionShow => 'Show suggestions';
+
+  @override
   String get chatMessageTapToReveal => 'Tap to reveal';
 
   @override
@@ -435,6 +438,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSuggestionTimingSub =>
       'Wait before reply suggestions appear (0 = immediate)';
+
+  @override
+  String get settingsSuggestionTimingFreeSub =>
+      'On the free tier, suggestions load only when you tap \'Show suggestions\' (saves your daily free uses)';
 
   @override
   String get settingsSuggestionImmediate => 'Immediate';

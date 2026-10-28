@@ -49,6 +49,7 @@
   "chatInputHintListening": "Listening…",
 
   "chatSuggestionTitle": "Try saying…",
+  "chatSuggestionShow": "Show suggestions",
   "chatMessageTapToReveal": "Tap to reveal",
 
   "chatDrawerHear": "Hear it",
@@ -212,6 +213,7 @@
   "settingsShowNativeTranslationSub": "Inline hints in parentheses",
   "settingsSuggestionTiming": "Time before hints",
   "settingsSuggestionTimingSub": "Wait before reply suggestions appear (0 = immediate)",
+  "settingsSuggestionTimingFreeSub": "On the free tier, suggestions load only when you tap 'Show suggestions' (saves your daily free uses)",
   "settingsSuggestionImmediate": "Immediate",
 
   "settingsReadTargetAloud": "Read {language} aloud",

@@ -30,6 +30,7 @@
   "chatInputHintListening": "듣는 중…",
 
   "chatSuggestionTitle": "이렇게 말해보세요…",
+  "chatSuggestionShow": "추천 문장 보기",
   "chatMessageTapToReveal": "탭하여 보기",
 
   "chatDrawerHear": "듣기",
@@ -145,6 +146,7 @@
   "settingsShowNativeTranslationSub": "괄호 안 인라인 힌트",
   "settingsSuggestionTiming": "제안 대기 시간",
   "settingsSuggestionTimingSub": "AI 응답 후 제안이 나오기까지 (0초 = 즉시)",
+  "settingsSuggestionTimingFreeSub": "무료 티어는 채팅에서 '추천 문장 보기'를 누를 때만 가져와요 (하루 무료 횟수 절약)",
   "settingsSuggestionImmediate": "즉시",
 
   "settingsReadTargetAloud": "{language} 음성 재생",
