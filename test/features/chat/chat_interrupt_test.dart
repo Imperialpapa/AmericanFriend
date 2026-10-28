@@ -16,6 +16,7 @@ import 'package:eng_friend/services/pipeline/tts_queue.dart';
 /// 턴마다 토큰 스트림을 테스트가 직접 흘린다.
 class _ControlledAi implements AiService {
   final turns = <StreamController<String>>[];
+  final histories = <List<Message>>[];
 
   @override
   Stream<String> streamMessage({
@@ -23,6 +24,7 @@ class _ControlledAi implements AiService {
     required String systemPrompt,
     required int userLevel,
   }) {
+    histories.add(conversationHistory);
     final c = StreamController<String>();
     turns.add(c);
     return c.stream;
@@ -157,6 +159,25 @@ void main() {
 
   List<(MessageRole, String)> transcript() =>
       chat.state.messages.map((m) => (m.role, m.content)).toList();
+
+  test('긴 대화는 최근 24개만 보내고 user로 시작한다 (A-10)', () async {
+    for (var i = 0; i < 13; i++) {
+      await chat.sendMessage('q$i');
+      await pumpEventQueue();
+      ai.turns[i].add('Answer $i. ');
+      await ai.turns[i].close();
+      await pumpEventQueue();
+    }
+    await chat.sendMessage('q13');
+    await pumpEventQueue();
+
+    expect(chat.state.messages, hasLength(27));
+    // 최근 24개는 a1부터라 그 assistant를 빼고 q2부터 23개.
+    final sent = ai.histories.last;
+    expect(sent, hasLength(23));
+    expect(sent.first.content, 'q2');
+    expect(sent.last.content, 'q13');
+  });
 
   test('스트리밍 중 새 전송: 부분 응답을 남기고 TTS를 멈춘 뒤 새 턴을 연다 (A-07)',
       () async {

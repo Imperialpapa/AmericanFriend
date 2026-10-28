@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eng_friend/features/chat/domain/entities/message.dart' show Message, MessageRole;
+import 'package:eng_friend/services/ai/ai_service.dart'
+    show chatHistoryWindow, recentHistory;
 import 'package:eng_friend/services/ai/prompts/system_prompt.dart';
 import 'package:eng_friend/services/language/app_language.dart';
 import 'package:eng_friend/services/local_db/app_database.dart' hide Message;
@@ -202,7 +204,7 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final level = _getUserLevel();
     final eventStream = pipeline.processTextInput(
       text: text,
-      conversationHistory: state.messages,
+      conversationHistory: recentHistory(state.messages, chatHistoryWindow),
       systemPrompt: SystemPrompt.build(
         userLevel: level,
         nativeLanguage: _getNativeLanguage(),
