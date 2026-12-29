@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:eng_friend/core/constants/ad_constants.dart';
 import 'package:eng_friend/core/theme/app_colors.dart';
+import 'package:eng_friend/services/ads/ads_initializer.dart';
 
 class BannerAdWidget extends StatefulWidget {
   /// false면 광고를 그리지 않는다. 광고 객체는 살려 둬서 다시 보일 때 새로 요청하지 않는다
@@ -31,13 +34,26 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isAdLoaded = false;
 
+  /// SDK 초기화나 광고 로드가 실패했다 — 잡아 둔 자리를 접는다.
+  bool _failed = false;
+
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    unawaited(_loadAd());
   }
 
-  void _loadAd() {
+  Future<void> _loadAd() async {
+    try {
+      await AdsInitializer.ensureInitialized();
+    } catch (e) {
+      debugPrint('[Ads] SDK init failed: $e');
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
+    // 초기화를 기다리는 사이 화면을 떠났으면 요청하지 않는다. 보이지 않을 광고라 노출률만 떨어진다.
+    if (!mounted) return;
+
     final adUnitId = AdConstants.bannerAdUnitId;
     // 실기기 테스트 시 테스트 광고가 맞는지 로그로 확인 (실광고 클릭 = AdMob 정책 위반)
     debugPrint('[Ads] banner unit=$adUnitId debug=$kDebugMode');
@@ -54,12 +70,9 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
         onAdFailedToLoad: (ad, error) {
           debugPrint('BannerAd failed to load: ${error.message}');
           ad.dispose();
+          _bannerAd = null;
           // 잡아 둔 자리를 접으려면 다시 그려야 한다.
-          if (mounted) {
-            setState(() => _bannerAd = null);
-          } else {
-            _bannerAd = null;
-          }
+          if (mounted) setState(() => _failed = true);
         },
       ),
     )..load();
@@ -75,7 +88,7 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   Widget build(BuildContext context) {
     final ad = _bannerAd;
     final loaded = _isAdLoaded && ad != null;
-    if (ad == null || (!loaded && !widget.reserveSpace)) {
+    if (_failed || (!loaded && !widget.reserveSpace)) {
       return const SizedBox.shrink();
     }
 

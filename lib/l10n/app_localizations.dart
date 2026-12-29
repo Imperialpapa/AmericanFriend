@@ -1609,6 +1609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hands-free turned off because the AI couldn\'t respond.'**
   String get handsFreeStoppedError;
+
+  /// No description provided for @appUpdateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'An update has been downloaded. Restart to apply it.'**
+  String get appUpdateReady;
+
+  /// No description provided for @appUpdateRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get appUpdateRestart;
 }
 
 class _AppLocalizationsDelegate

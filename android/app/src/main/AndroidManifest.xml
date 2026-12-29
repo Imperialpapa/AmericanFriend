@@ -45,6 +45,14 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3130573171479694~3056823655"/>
+        <!-- 광고 SDK 초기화·광고 요청의 무거운 일을 백그라운드 스레드로 옮긴다. Flutter UI가 메인 스레드에서
+             돌아 그대로 두면 화면이 끊긴다. SDK 24.0.0부터는 기본값이고, 지금 쓰는 23.6.0은 꺼져 있다. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true"/>
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

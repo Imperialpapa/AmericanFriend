@@ -822,4 +822,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get handsFreeStoppedError => 'AI가 응답하지 못해 핸즈프리를 껐어요.';
+
+  @override
+  String get appUpdateReady => '업데이트를 받았어요. 재시작하면 적용돼요.';
+
+  @override
+  String get appUpdateRestart => '재시작';
 }

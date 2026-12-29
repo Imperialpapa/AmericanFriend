@@ -45,13 +45,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final settings = ref.read(settingsProvider);
-      _claudeKeyController.text = settings.claudeApiKey;
-      _openaiKeyController.text = settings.openaiApiKey;
-      _geminiKeyController.text = settings.geminiApiKey;
-      _groqKeyController.text = settings.groqApiKey;
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fillKeyFields());
+  }
+
+  Future<void> _fillKeyFields() async {
+    // 무료 티어는 앱이 뜬 뒤에 키를 읽는다. 시작하자마자 이 화면을 열면 아직 없을 수 있다.
+    await ref.read(settingsProvider.notifier).keysLoaded;
+    if (!mounted) return;
+    final settings = ref.read(settingsProvider);
+    for (final (controller, key) in [
+      (_claudeKeyController, settings.claudeApiKey),
+      (_openaiKeyController, settings.openaiApiKey),
+      (_geminiKeyController, settings.geminiApiKey),
+      (_groqKeyController, settings.groqApiKey),
+    ]) {
+      // 기다리는 사이 사용자가 입력을 시작했으면 덮지 않는다.
+      if (controller.text.isEmpty) controller.text = key;
+    }
   }
 
   @override
@@ -298,7 +308,9 @@ class _HeroCard extends ConsumerWidget {
                           shape: BoxShape.circle,
                         ),
                         child: const AlexAvatar(
-                            size: 26, emotion: AlexEmotion.celebrate),
+                            size: 26,
+                            emotion: AlexEmotion.celebrate,
+                            animate: false),
                       ),
                     ),
                   ],

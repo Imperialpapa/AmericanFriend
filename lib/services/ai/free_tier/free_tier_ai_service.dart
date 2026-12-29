@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:eng_friend/core/constants/app_constants.dart';
+import 'package:eng_friend/core/network/shared_http_adapter.dart';
 import 'package:eng_friend/features/chat/domain/entities/message.dart';
 import 'package:eng_friend/features/chat/domain/entities/pronunciation_result.dart';
 import 'package:eng_friend/features/chat/domain/entities/suggestion.dart';
@@ -59,7 +60,7 @@ class FreeTierAiService implements AiService {
 
   FreeTierAiService({required this.baseUrl, required this.deviceId, Dio? dio})
       : _dio = dio ??
-            Dio(BaseOptions(
+            pooledDio(BaseOptions(
               baseUrl: baseUrl,
               connectTimeout: const Duration(seconds: 30),
               receiveTimeout: const Duration(seconds: 60),

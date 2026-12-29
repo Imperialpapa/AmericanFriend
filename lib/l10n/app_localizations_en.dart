@@ -860,4 +860,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get handsFreeStoppedError =>
       'Hands-free turned off because the AI couldn\'t respond.';
+
+  @override
+  String get appUpdateReady =>
+      'An update has been downloaded. Restart to apply it.';
+
+  @override
+  String get appUpdateRestart => 'Restart';
 }

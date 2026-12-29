@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eng_friend/core/constants/app_constants.dart';
+import 'package:eng_friend/core/network/shared_http_adapter.dart';
 import 'package:eng_friend/core/theme/app_theme.dart';
+import 'package:eng_friend/di/service_providers.dart';
 import 'package:eng_friend/features/chat/presentation/screens/chat_screen.dart';
 import 'package:eng_friend/features/onboarding/presentation/screens/onboarding_screen.dart';
 import 'package:eng_friend/features/settings/presentation/providers/settings_provider.dart';
@@ -20,6 +22,44 @@ class EngFriendApp extends ConsumerStatefulWidget {
 
 class _EngFriendAppState extends ConsumerState<EngFriendApp> {
   bool _onboardingDone = false;
+
+  // 업데이트 완료 스낵바는 화면과 무관하게 떠야 해서 MaterialApp 수준 messenger로 띄운다.
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onPause: SharedHttpAdapter.instance.dropIdleConnections,
+    );
+    unawaited(ref
+        .read(appUpdateServiceProvider)
+        .checkAndDownload(onReadyToInstall: _showUpdateReady));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _showUpdateReady() {
+    if (!mounted) return;
+    // messenger는 Localizations 위에 있어 context로 찾을 수 없다 — 앱과 같은 규칙으로 로케일을 정한다.
+    final l = lookupAppLocalizations(
+        resolveUiLocale(ref.read(settingsProvider).nativeLanguage));
+    _messengerKey.currentState?.showSnackBar(SnackBar(
+      content: Text(l.appUpdateReady),
+      duration: const Duration(days: 1),
+      action: SnackBarAction(
+        label: l.appUpdateRestart,
+        onPressed: () =>
+            unawaited(ref.read(appUpdateServiceProvider).install()),
+      ),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +87,7 @@ class _EngFriendAppState extends ConsumerState<EngFriendApp> {
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messengerKey,
       theme: KFTheme.light(),
       darkTheme: KFTheme.dark(),
       locale: resolveUiLocale(nativeLanguage),

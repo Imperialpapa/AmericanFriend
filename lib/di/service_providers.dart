@@ -13,6 +13,7 @@ import 'package:eng_friend/services/local_db/app_database.dart';
 import 'package:eng_friend/services/pipeline/conversation_pipeline.dart';
 import 'package:eng_friend/services/pipeline/tts_queue.dart';
 import 'package:eng_friend/services/report/report_service.dart';
+import 'package:eng_friend/services/update/app_update_service.dart';
 import 'package:eng_friend/features/settings/domain/entities/user_settings.dart';
 import 'package:eng_friend/features/settings/presentation/providers/settings_provider.dart';
 
@@ -20,6 +21,11 @@ import 'package:eng_friend/features/settings/presentation/providers/settings_pro
 final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('SharedPreferences not initialized'),
 );
+
+/// Play 인앱 업데이트
+final appUpdateServiceProvider = Provider<AppUpdateService>((ref) {
+  return AppUpdateService(ref.watch(sharedPreferencesProvider));
+});
 
 /// Feature Flag 서비스
 final featureFlagServiceProvider = Provider<FeatureFlagService>((ref) {
@@ -79,6 +85,15 @@ final flutterTtsProvider = Provider<FlutterTts>((ref) {
 final ttsQueueProvider = Provider<TtsQueue>((ref) {
   final tts = ref.watch(flutterTtsProvider);
   return TtsQueue(tts);
+});
+
+/// AI 답변을 소리 내 읽는 중인지. 헤더 알렉스의 '말하기' 모션에 쓴다.
+final ttsSpeakingProvider = StreamProvider<bool>((ref) {
+  return ref
+      .watch(ttsQueueProvider)
+      .stateStream
+      .map((s) => s == TtsQueueState.speaking)
+      .distinct();
 });
 
 /// 오디오 포커스 — 전화 수신/알람 시 핸즈프리를 멈추기 위해 필요.

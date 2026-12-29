@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:eng_friend/core/constants/app_constants.dart';
+import 'package:eng_friend/core/network/shared_http_adapter.dart';
 import 'package:eng_friend/services/status/app_status.dart';
 
 const _cachedStatusKey = 'app_status_cached_json';
@@ -22,7 +23,7 @@ class AppStatusService {
 
   AppStatusService({required String baseUrl, required SharedPreferences prefs})
       : _prefs = prefs,
-        _dio = Dio(BaseOptions(
+        _dio = pooledDio(BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 6),
           receiveTimeout: const Duration(seconds: 6),

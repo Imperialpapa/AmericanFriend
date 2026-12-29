@@ -378,7 +378,7 @@ class _MessageBubbleState extends ConsumerState<MessageBubble> {
               onLongPress: () => _showUserMessageMenu(widget.content),
               child: Container(
                 constraints: BoxConstraints(
-                  maxWidth: MediaQuery.of(context).size.width * 0.76,
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.76,
                 ),
                 padding: const EdgeInsets.symmetric(
                     horizontal: 14, vertical: 11),
@@ -436,11 +436,14 @@ class _MessageBubbleState extends ConsumerState<MessageBubble> {
 
   Widget _buildAiMessage(BuildContext context) {
     final palette = KFPalette.of(context);
-    final settings = ref.watch(settingsProvider);
-    final fontScale = settings.chatFontScale;
+    // 설정 전체를 보면 말풍선과 무관한 설정이 바뀔 때도 모든 답변을 다시 그린다.
+    final (fontScale, showTargetText, showNativeHint) = ref.watch(
+      settingsProvider.select(
+          (s) => (s.chatFontScale, s.showTargetText, s.showNativeHint)),
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final isHidden = !settings.showTargetText && !_revealed;
+    final isHidden = !showTargetText && !_revealed;
     final (:body, :corrections, :tips) = _splitCorrections(widget.content);
     final cleanBody = _stripParens(body);
 
@@ -458,7 +461,9 @@ class _MessageBubbleState extends ConsumerState<MessageBubble> {
           SizedBox(
             width: 30,
             child: widget.showAvatar
-                ? const AlexAvatar(size: 28, emotion: AlexEmotion.calm)
+                // 말풍선마다 하나씩이라 움직이지 않는다 — 티커가 메시지 수만큼 돈다.
+                ? const AlexAvatar(
+                    size: 28, emotion: AlexEmotion.calm, animate: false)
                 : null,
           ),
           const SizedBox(width: KFSpacing.x2),
@@ -487,7 +492,7 @@ class _MessageBubbleState extends ConsumerState<MessageBubble> {
                     duration: const Duration(milliseconds: 200),
                     child: Container(
                       constraints: BoxConstraints(
-                        maxWidth: MediaQuery.of(context).size.width * 0.78,
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
                       ),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 11),
@@ -513,7 +518,7 @@ class _MessageBubbleState extends ConsumerState<MessageBubble> {
                                 )
                               : Text.rich(
                                   _buildBodySpan(palette, body,
-                                      showNative: settings.showNativeHint,
+                                      showNative: showNativeHint,
                                       fontScale: fontScale),
                                 ),
                     ),
@@ -561,7 +566,7 @@ class _MessageBubbleState extends ConsumerState<MessageBubble> {
   }) {
     return Container(
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.of(context).size.width * 0.78,
+        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(

@@ -150,26 +150,10 @@ class VoiceNotifier extends StateNotifier<VoiceState> with WidgetsBindingObserve
     state = state.copyWith(sttAvailable: available);
     debugPrint('[Voice] STT available=$available');
 
-    // 진단: 기기가 실제로 지원하는 로케일과 우리가 넘기는 코드가 맞는지.
-    // 안 맞으면 인식기가 에러 없이 조용히 아무것도 반환하지 않는다.
-    if (available) {
-      try {
-        final wanted = _getSettings().sttLanguage;
-        final locales = await _stt.locales();
-        final match = locales.where((l) =>
-            l.localeId == wanted ||
-            l.localeId.replaceAll('_', '-') == wanted.replaceAll('_', '-'));
-        debugPrint('[Voice] STT locale wanted=$wanted '
-            'match=${match.isEmpty ? "NONE" : match.first.localeId} '
-            'total=${locales.length}');
-        if (match.isEmpty) {
-          debugPrint('[Voice] STT sample locales: '
-              '${locales.take(8).map((l) => l.localeId).join(", ")}');
-        }
-      } catch (e) {
-        debugPrint('[Voice] STT locales() failed: $e');
-      }
-    }
+    // CRITICAL: 기다리지 말 것(BUG #14). Android 13+에서 기기 내장 인식이 없으면 locales()가
+    // 영영 끝나지 않아, 아래 TTS 구독과 오디오 포커스가 등록되지 않는다.
+    // 로그만 남기는 진단이라 로그가 없는 release에서는 부르지도 않는다.
+    if (available && !kReleaseMode) unawaited(_logSttLocale());
 
     // CRITICAL: toggleListening()이 sttAvailable==false일 때 initialize()를 다시
     // 부르므로, 구독을 저장하고 재진입 시 취소하지 않으면 마이크를 누를 때마다
@@ -187,6 +171,27 @@ class VoiceNotifier extends StateNotifier<VoiceState> with WidgetsBindingObserve
       onInterrupted: _onAudioInterrupted,
       onInterruptionEnded: _onAudioInterruptionEnded,
     );
+  }
+
+  /// 진단: 기기가 실제로 지원하는 로케일과 우리가 넘기는 코드가 맞는지.
+  /// 안 맞으면 인식기가 에러 없이 조용히 아무것도 반환하지 않는다.
+  Future<void> _logSttLocale() async {
+    try {
+      final wanted = _getSettings().sttLanguage;
+      final locales = await _stt.locales();
+      final match = locales.where((l) =>
+          l.localeId == wanted ||
+          l.localeId.replaceAll('_', '-') == wanted.replaceAll('_', '-'));
+      debugPrint('[Voice] STT locale wanted=$wanted '
+          'match=${match.isEmpty ? "NONE" : match.first.localeId} '
+          'total=${locales.length}');
+      if (match.isEmpty) {
+        debugPrint('[Voice] STT sample locales: '
+            '${locales.take(8).map((l) => l.localeId).join(", ")}');
+      }
+    } catch (e) {
+      debugPrint('[Voice] STT locales() failed: $e');
+    }
   }
 
   void _onAudioInterrupted() {
