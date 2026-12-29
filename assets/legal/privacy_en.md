@@ -1,7 +1,7 @@
 <!-- DRAFT: 사용자 법률 검토 필요 -->
 # Korean Friend Privacy Policy
 
-Last updated: September 23, 2026
+Last updated: October 28, 2026
 
 Korean Friend ("the app") is an AI language-learning app you use without signing up. The app does not ask for account details such as your name, e-mail address or phone number. This policy explains what information is sent where while you use the app, and how long it is kept.
 
@@ -21,6 +21,10 @@ Korean Friend ("the app") is an AI language-learning app you use without signing
 ### IP address
 - Why: to block excessive requests (a daily limit per IP address)
 - The app server does not store your IP address itself, only a hash (a one-way transformed value). It may appear in the hosting provider's (Vercel) access logs.
+
+### Usage statistics
+- What: daily totals only (the number of devices that used the free tier, requests by type, devices by app version, devices that hit the daily limit, and errors). They contain no device ID or IP address, so no one can be identified from them.
+- Why: to improve the service (to check whether a change actually helped)
 
 ### Advertising ID and ad-related data
 - The app shows Google AdMob banner ads. Google collects the advertising ID, device and app information, IP address and similar data to serve and measure ads and to prevent invalid clicks.
@@ -44,7 +48,7 @@ Korean Friend ("the app") is an AI language-learning app you use without signing
 The companies below process data to run the app's features. All of them are outside Korea, and data is sent to them over the internet (encrypted HTTPS) while you use the app.
 
 - Vercel Inc. (USA): runs the app server and relays requests. The server runs in regions close to you, such as Singapore, and in the USA. Data: conversation content, device ID, IP address
-- Upstash, Inc. (USA): stores daily-limit counters and reports. Data: device ID, hashed IP address, report contents
+- Upstash, Inc. (USA): stores daily-limit counters, reports and usage statistics. Data: device ID, hashed IP address, report contents, daily totals
 - Groq, Inc. (USA): generates AI replies on the free tier. Data: conversation content
 - If you use your own API key, the provider you chose: Anthropic PBC (USA), Google LLC (USA, Gemini), OpenAI, L.L.C. (USA), Groq, Inc. (USA). Data: conversation content
 - Google LLC (USA): AdMob ads. Data: advertising ID, device and app information, IP address
@@ -54,6 +58,7 @@ If you do not want your data transferred abroad, stop using the app and uninstal
 ## 3. Retention and deletion
 
 - Daily-limit counters (device ID, hashed IP address): deleted automatically after 48 hours
+- Usage statistics (daily totals): deleted automatically after 120 days
 - Reports on AI responses: only the latest 2,000 are kept; older ones are deleted automatically
 - Reports that failed to send: up to 20 are kept on your device and deleted once they are sent
 - Data stored only on your device: until you uninstall the app

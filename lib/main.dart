@@ -5,27 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:eng_friend/app.dart';
-import 'package:eng_friend/core/constants/ad_constants.dart';
 import 'package:eng_friend/di/service_providers.dart';
 import 'package:eng_friend/features/settings/presentation/providers/settings_provider.dart';
 import 'package:eng_friend/l10n/app_localizations.dart';
 import 'package:eng_friend/services/notification/notification_service.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 void main() async {
   // release logcat에 사용자 발화 전사·오류 원문이 찍히지 않게 한다(tobe.md S-07).
   // debug/profile은 그대로 둔다. 전사 길이만 남기는 로그 래퍼는 후속 작업.
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   WidgetsFlutterBinding.ensureInitialized();
-  // 개발 기기를 테스트 기기로 등록해 release 빌드에서도 실광고 오클릭을 막는다(tobe P-04).
-  final testDeviceIds = AdConstants.testDeviceIds;
-  if (testDeviceIds.isNotEmpty) {
-    await MobileAds.instance.updateRequestConfiguration(
-      RequestConfiguration(testDeviceIds: testDeviceIds),
-    );
-  }
-  await MobileAds.instance.initialize();
 
+  // runApp 앞에서 기다리는 시간은 그대로 빈 화면이 된다. 설정을 읽는 데 꼭 필요한 것만 둔다.
+  // 광고 SDK는 첫 배너가 켠다(AdsInitializer).
   final prefs = await SharedPreferences.getInstance();
 
   runApp(
@@ -33,27 +25,31 @@ void main() async {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
       ],
-      child: const _AppLoader(),
+      child: const AppLoader(),
     ),
   );
 }
 
 /// 설정을 로드한 후 앱 시작
-class _AppLoader extends ConsumerStatefulWidget {
-  const _AppLoader();
+class AppLoader extends ConsumerStatefulWidget {
+  const AppLoader({super.key});
 
   @override
-  ConsumerState<_AppLoader> createState() => _AppLoaderState();
+  ConsumerState<AppLoader> createState() => _AppLoaderState();
 }
 
-class _AppLoaderState extends ConsumerState<_AppLoader> {
+class _AppLoaderState extends ConsumerState<AppLoader> {
   bool _loaded = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadSettings();
+    // 설정을 읽는 동안 로딩 화면을 따로 그리지 않고 네이티브 스플래시를 그대로 둔다.
+    // 로딩용 MaterialApp은 다크 모드에서도 흰 화면이라 시작할 때 한 번 번쩍였다.
+    WidgetsBinding.instance.deferFirstFrame();
+    // 여기서 바로 읽으면 위젯을 빌드하는 도중에 provider 상태를 바꾸게 된다.
+    scheduleMicrotask(_loadSettings);
   }
 
   Future<void> _loadSettings() async {
@@ -66,15 +62,22 @@ class _AppLoaderState extends ConsumerState<_AppLoader> {
       debugPrint('[AppLoader] settings loaded');
 
       if (mounted) setState(() => _loaded = true);
-
-      // 리마인더 재예약과 서버 공지 동기화는 앱 시작을 막지 않도록 await하지 않는다.
-      unawaited(_restoreReminder());
-      unawaited(_syncRemoteStatus());
-      unawaited(_flushPendingReports());
+      unawaited(_runStartupTasks());
     } catch (e, st) {
       debugPrint('[AppLoader] FAILED: $e\n$st');
       if (mounted) setState(() => _error = '$e');
+    } finally {
+      WidgetsBinding.instance.allowFirstFrame();
     }
+  }
+
+  /// 첫 화면에 필요 없는 일은 화면이 뜬 뒤에 한다. 리마인더는 시간대 DB를 푸느라 UI 스레드를 잡는다.
+  Future<void> _runStartupTasks() async {
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    if (!mounted) return;
+    unawaited(_restoreReminder());
+    unawaited(_syncRemoteStatus());
+    unawaited(_flushPendingReports());
   }
 
   /// 알림 예외가 설정 로드와 같은 try에 있으면 시작 오류 화면으로 번진다(tobe.md L-01).
@@ -176,13 +179,8 @@ class _AppLoaderState extends ConsumerState<_AppLoader> {
         ),
       );
     }
-    if (!_loaded) {
-      return const MaterialApp(
-        home: Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-      );
-    }
+    // 스플래시 뒤라 보이지 않는다(initState의 deferFirstFrame).
+    if (!_loaded) return const SizedBox.shrink();
     return const EngFriendApp();
   }
 }

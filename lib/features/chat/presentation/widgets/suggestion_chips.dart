@@ -42,6 +42,17 @@ class SuggestionChips extends ConsumerWidget {
     // 채팅 본문과 동일한 핀치 스케일을 제시문에도 적용
     final fontScale = ref.watch(settingsProvider.select((s) => s.chatFontScale));
 
+    if (suggestionState.canRequest) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+            KFSpacing.x4, KFSpacing.x2, KFSpacing.x4, KFSpacing.x2),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: _ShowSuggestionsButton(fontScale: fontScale),
+        ),
+      );
+    }
+
     if (suggestionState.suggestions.isEmpty && !suggestionState.isLoading) {
       return const SizedBox.shrink();
     }
@@ -95,6 +106,52 @@ class SuggestionChips extends ConsumerWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// 무료 티어: 제안을 눌렀을 때만 가져온다(요청 하나가 하루 한도 1회).
+class _ShowSuggestionsButton extends ConsumerWidget {
+  final double fontScale;
+
+  const _ShowSuggestionsButton({required this.fontScale});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = KFPalette.of(context);
+    final chrome = _chromeScale(fontScale);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: KFRadii.rFull,
+        onTap: () =>
+            ref.read(suggestionProvider.notifier).requestSuggestions(),
+        child: Container(
+          height: _pillHeight(fontScale),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: palette.paper,
+            borderRadius: KFRadii.rFull,
+            border: Border.all(color: palette.hairline, width: 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.auto_awesome, size: 11 * chrome, color: palette.mustard),
+              const SizedBox(width: 5),
+              Text(
+                AppLocalizations.of(context).chatSuggestionShow,
+                style: KFTypography.meta(color: palette.ink2).copyWith(
+                  fontSize: _kPillFontSize * fontScale,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.1,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

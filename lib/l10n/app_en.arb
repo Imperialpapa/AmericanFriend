@@ -49,6 +49,7 @@
   "chatInputHintListening": "Listening…",
 
   "chatSuggestionTitle": "Try saying…",
+  "chatSuggestionShow": "Show suggestions",
   "chatMessageTapToReveal": "Tap to reveal",
 
   "chatDrawerHear": "Hear it",
@@ -212,6 +213,7 @@
   "settingsShowNativeTranslationSub": "Inline hints in parentheses",
   "settingsSuggestionTiming": "Time before hints",
   "settingsSuggestionTimingSub": "Wait before reply suggestions appear (0 = immediate)",
+  "settingsSuggestionTimingFreeSub": "On the free tier, suggestions load only when you tap 'Show suggestions' (saves your daily free uses)",
   "settingsSuggestionImmediate": "Immediate",
 
   "settingsReadTargetAloud": "Read {language} aloud",
@@ -362,5 +364,7 @@
   "chatErrorNoKey": "An API key is needed. Add one in Settings, or switch to the free tier.",
   "chatErrorUnknown": "Something went wrong. Please try again in a moment.",
   "chatErrorEmptyResponse": "The AI didn't send a reply. Try sending it again, or say it a different way.",
-  "handsFreeStoppedError": "Hands-free turned off because the AI couldn't respond."
+  "handsFreeStoppedError": "Hands-free turned off because the AI couldn't respond.",
+  "appUpdateReady": "An update has been downloaded. Restart to apply it.",
+  "appUpdateRestart": "Restart"
 }

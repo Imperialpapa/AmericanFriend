@@ -48,6 +48,7 @@ multi-line
         'OpenAI',
         'AdMob',
         '48',
+        '120',
         '2,000',
         'raphael70kim@gmail.com',
       ]) {

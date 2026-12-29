@@ -30,6 +30,7 @@
   "chatInputHintListening": "듣는 중…",
 
   "chatSuggestionTitle": "이렇게 말해보세요…",
+  "chatSuggestionShow": "추천 문장 보기",
   "chatMessageTapToReveal": "탭하여 보기",
 
   "chatDrawerHear": "듣기",
@@ -145,6 +146,7 @@
   "settingsShowNativeTranslationSub": "괄호 안 인라인 힌트",
   "settingsSuggestionTiming": "제안 대기 시간",
   "settingsSuggestionTimingSub": "AI 응답 후 제안이 나오기까지 (0초 = 즉시)",
+  "settingsSuggestionTimingFreeSub": "무료 티어는 채팅에서 '추천 문장 보기'를 누를 때만 가져와요 (하루 무료 횟수 절약)",
   "settingsSuggestionImmediate": "즉시",
 
   "settingsReadTargetAloud": "{language} 음성 재생",
@@ -280,5 +282,7 @@
   "chatErrorNoKey": "API 키가 필요해요. 설정에서 등록하거나 무료 티어로 바꿔 주세요.",
   "chatErrorUnknown": "문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
   "chatErrorEmptyResponse": "AI가 답변을 보내지 않았어요. 다시 보내거나 다르게 말해 보세요.",
-  "handsFreeStoppedError": "AI가 응답하지 못해 핸즈프리를 껐어요."
+  "handsFreeStoppedError": "AI가 응답하지 못해 핸즈프리를 껐어요.",
+  "appUpdateReady": "업데이트를 받았어요. 재시작하면 적용돼요.",
+  "appUpdateRestart": "재시작"
 }

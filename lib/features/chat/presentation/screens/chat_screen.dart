@@ -17,6 +17,7 @@ import 'package:eng_friend/di/service_providers.dart';
 import 'package:eng_friend/features/chat/domain/entities/message.dart';
 import 'package:eng_friend/features/chat/presentation/providers/activity_recorder_provider.dart';
 import 'package:eng_friend/features/chat/presentation/providers/chat_provider.dart';
+import 'package:eng_friend/features/chat/presentation/providers/suggestion_provider.dart';
 import 'package:eng_friend/features/chat/presentation/widgets/chat_header.dart';
 import 'package:eng_friend/features/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:eng_friend/features/chat/presentation/widgets/message_bubble.dart';
@@ -78,6 +79,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  bool _isNearBottom() {
+    if (!_scrollController.hasClients) return false;
+    final position = _scrollController.position;
+    return position.maxScrollExtent - position.pixels < 120;
+  }
+
   // ---- 두 손가락 핀치로 메시지 폰트 크기 조절 ----
   void _onScaleStart(ScaleStartDetails details) {
     if (details.pointerCount >= 2) {
@@ -109,9 +116,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final palette = KFPalette.of(context);
     final chatState = ref.watch(chatProvider);
     final l = AppLocalizations.of(context);
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final handsFreeActive =
-        ref.watch(voiceProvider.select((s) => s.handsFreeActive));
 
     // streak 목표 달성 축하
     ref.listen(streakProvider, (prev, next) {
@@ -194,6 +198,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     });
 
+    // 제안 칩은 답변보다 늦게 와서 화면 아래에 생긴다 — 맨 아래를 보고 있었으면 따라 내린다.
+    ref.listen<bool>(
+        suggestionProvider.select((s) => s.suggestions.isNotEmpty),
+        (prev, next) {
+      if (next && _isNearBottom()) _scrollToBottom();
+    });
+
     return Scaffold(
       backgroundColor: palette.canvas,
       body: Column(
@@ -245,13 +256,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   onSendText: (text) =>
                       ref.read(chatProvider.notifier).sendMessage(text),
                 ),
-                // 키보드가 열리면 배너가 키보드 바로 위·입력창 바로 아래에 붙고, 핸즈프리 중엔
-                // 화면을 안 보고 말하다 오클릭하기 쉽다 — 둘 다 숨긴다(tobe P-06).
-                BannerAdWidget(
-                  visible: !keyboardOpen && !handsFreeActive,
-                  reserveSpace: true,
-                  separated: true,
-                ),
+                const _ChatBanner(),
               ],
             ),
           ),
@@ -469,6 +474,63 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ),
         duration: const Duration(seconds: 3),
       ),
+    );
+  }
+}
+
+/// 입력창 아래 배너 광고.
+///
+/// 키보드가 열리면 배너가 키보드 바로 위·입력창 바로 아래에 붙고, 핸즈프리 중엔
+/// 화면을 안 보고 말하다 오클릭하기 쉽다 — 둘 다 숨긴다(tobe P-06).
+///
+/// 키보드 높이는 화면이 아니라 여기서 본다. 화면이 MediaQuery.viewInsetsOf를 보면 키보드가
+/// 움직이는 프레임마다 메시지 목록까지 전부 다시 만든다. Scaffold 본문 안의 MediaQuery는
+/// 키보드 높이가 항상 0이라 View에서 직접 읽는다.
+class _ChatBanner extends ConsumerStatefulWidget {
+  const _ChatBanner();
+
+  @override
+  ConsumerState<_ChatBanner> createState() => _ChatBannerState();
+}
+
+class _ChatBannerState extends ConsumerState<_ChatBanner>
+    with WidgetsBindingObserver {
+  bool _keyboardOpen = false;
+
+  bool get _isKeyboardOpen => View.of(context).viewInsets.bottom > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _keyboardOpen = _isKeyboardOpen;
+  }
+
+  @override
+  void didChangeMetrics() {
+    final open = _isKeyboardOpen;
+    if (open != _keyboardOpen) setState(() => _keyboardOpen = open);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final handsFreeActive =
+        ref.watch(voiceProvider.select((s) => s.handsFreeActive));
+    return BannerAdWidget(
+      visible: !_keyboardOpen && !handsFreeActive,
+      reserveSpace: true,
+      separated: true,
     );
   }
 }

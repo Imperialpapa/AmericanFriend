@@ -39,6 +39,10 @@ const _chatFontScaleKey = 'chat_font_scale';
 const _freeTierDeviceIdKey = 'free_tier_device_id';
 const _handsFreeEnabledKey = 'hands_free_enabled';
 
+typedef _ApiKeys = ({String claude, String openai, String gemini, String groq});
+
+const _ApiKeys _noKeys = (claude: '', openai: '', gemini: '', groq: '');
+
 final secureStorageProvider = Provider<FlutterSecureStorage>(
   (ref) => const FlutterSecureStorage(),
 );
@@ -49,6 +53,12 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
 
   SettingsNotifier(this._secureStorage, this._prefs)
       : super(const UserSettings());
+
+  Future<void> _keysLoaded = Future.value();
+
+  /// 저장된 API 키가 [state]에 다 들어오면 끝난다. 던지지 않는다.
+  /// 무료 티어는 키 없이 시작하므로 [load]보다 늦게 끝날 수 있다.
+  Future<void> get keysLoaded => _keysLoaded;
 
   /// 복호화 실패(BadPaddingException 등)는 키스토어/저장된 데이터 불일치로
   /// 주로 안드로이드 보안 업데이트·디바이스 변경·백업 복원 후 발생.
@@ -62,16 +72,13 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
     }
   }
 
-  Future<void> load() async {
-    String claudeKey = '';
-    String openaiKey = '';
-    String geminiKey = '';
-    String groqKey = '';
+  Future<_ApiKeys> _readApiKeys() async {
+    var claude = '', openai = '', gemini = '', groq = '';
     try {
-      claudeKey = await _safeReadKey(_claudeKeyKey);
-      openaiKey = await _safeReadKey(_openaiKeyKey);
-      geminiKey = await _safeReadKey(_geminiKeyKey);
-      groqKey = await _safeReadKey(_groqKeyKey);
+      claude = await _safeReadKey(_claudeKeyKey);
+      openai = await _safeReadKey(_openaiKeyKey);
+      gemini = await _safeReadKey(_geminiKeyKey);
+      groq = await _safeReadKey(_groqKeyKey);
     } on PlatformException {
       debugPrint('[Settings] secure storage corrupt — wiping all entries');
       try {
@@ -80,8 +87,34 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
         debugPrint('[Settings] deleteAll also failed: $err');
       }
     }
+    return (claude: claude, openai: openai, gemini: gemini, groq: groq);
+  }
+
+  void _applyApiKeys(_ApiKeys keys) {
+    if (!mounted || keys == _noKeys) return;
+    state = state.copyWith(
+      claudeApiKey: keys.claude,
+      openaiApiKey: keys.openai,
+      geminiApiKey: keys.gemini,
+      groqApiKey: keys.groq,
+    );
+  }
+
+  Future<void> load() async {
     // 최초 실행 시 freeTier가 기본값 — API 키 없이 바로 사용 가능.
-    final providerStr = _prefs.getString(_aiProviderKey) ?? 'freeTier';
+    var resolvedProvider = AiProviderType.values.firstWhere(
+      (e) => e.name == (_prefs.getString(_aiProviderKey) ?? 'freeTier'),
+      orElse: () => AiProviderType.freeTier,
+    );
+
+    // 보안 저장소의 첫 접근은 안드로이드 키스토어를 준비하느라 느리다(첫 실행은 키 생성까지).
+    // 무료 티어는 키를 쓰지 않으므로 기다리지 않고, 다 읽히면 나중에 채운다.
+    final readingKeys = _readApiKeys();
+    final startsWithoutKeys = resolvedProvider == AiProviderType.freeTier;
+    // 아래에서 결과를 잇기 전에 실패해도 처리 안 된 오류로 새지 않게 한다.
+    if (startsWithoutKeys) readingKeys.ignore();
+    final keys = startsWithoutKeys ? _noKeys : await readingKeys;
+
     final nativeLangStr = _prefs.getString(_nativeLanguageKey);
     final targetLangStr = _prefs.getString(_targetLanguageKey);
     // 마이그레이션: 이전 버전의 'suggestion_mode' = 'immediate'였으면 delay = 0,
@@ -127,15 +160,11 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
     // 저장된 provider가 BYOK인데 키가 비어있으면 freeTier로 자동 전환.
     // 이전 버전에서 온보딩 후 키 입력 없이 종료된 케이스, 또는 adb install -r로
     // 데이터 유지된 상태에서 기본값이 바뀐 케이스 모두 커버.
-    var resolvedProvider = AiProviderType.values.firstWhere(
-      (e) => e.name == providerStr,
-      orElse: () => AiProviderType.freeTier,
-    );
     final providerKeys = {
-      AiProviderType.claude: claudeKey,
-      AiProviderType.openai: openaiKey,
-      AiProviderType.gemini: geminiKey,
-      AiProviderType.groq: groqKey,
+      AiProviderType.claude: keys.claude,
+      AiProviderType.openai: keys.openai,
+      AiProviderType.gemini: keys.gemini,
+      AiProviderType.groq: keys.groq,
     };
     final requiresKey = providerKeys[resolvedProvider];
     if (requiresKey != null && requiresKey.isEmpty) {
@@ -144,10 +173,10 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
     }
 
     state = UserSettings(
-      claudeApiKey: claudeKey,
-      openaiApiKey: openaiKey,
-      geminiApiKey: geminiKey,
-      groqApiKey: groqKey,
+      claudeApiKey: keys.claude,
+      openaiApiKey: keys.openai,
+      geminiApiKey: keys.gemini,
+      groqApiKey: keys.groq,
       aiProvider: resolvedProvider,
       nativeLanguage: nativeLangStr != null
           ? AppLanguage.fromCode(nativeLangStr)
@@ -179,6 +208,13 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
       handsFreeEnabled: handsFreeEnabled,
     );
 
+    // 위에서 만든 state에 덮어써야 하므로 여기서 잇는다.
+    if (startsWithoutKeys) {
+      _keysLoaded = readingKeys.then(_applyApiKeys).catchError((Object e) {
+        debugPrint('[Settings] API keys not loaded: $e');
+      });
+    }
+
     // 은퇴한 모델 ID 교정. 상태 엔드포인트가 죽어 있어도 내장 매핑은 여기서 적용된다
     // (서버 매핑은 main.dart의 _syncRemoteStatus가 나중에 다시 적용).
     // 교정 실패로 앱 시작이 막히면 본말전도라 삼킨다.
@@ -194,22 +230,27 @@ class SettingsNotifier extends StateNotifier<UserSettings> {
     state = state.copyWith(handsFreeEnabled: value);
   }
 
+  // 키를 쓰기 전에 _keysLoaded를 기다린다 — 뒤늦게 읽힌 옛 값이 방금 입력한 키를 덮지 않게.
   Future<void> setClaudeApiKey(String key) async {
+    await _keysLoaded;
     await _secureStorage.write(key: _claudeKeyKey, value: key);
     state = state.copyWith(claudeApiKey: key);
   }
 
   Future<void> setOpenaiApiKey(String key) async {
+    await _keysLoaded;
     await _secureStorage.write(key: _openaiKeyKey, value: key);
     state = state.copyWith(openaiApiKey: key);
   }
 
   Future<void> setGeminiApiKey(String key) async {
+    await _keysLoaded;
     await _secureStorage.write(key: _geminiKeyKey, value: key);
     state = state.copyWith(geminiApiKey: key);
   }
 
   Future<void> setGroqApiKey(String key) async {
+    await _keysLoaded;
     await _secureStorage.write(key: _groqKeyKey, value: key);
     state = state.copyWith(groqApiKey: key);
   }

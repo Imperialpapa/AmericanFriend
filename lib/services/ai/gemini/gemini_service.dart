@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
+import 'package:eng_friend/core/network/shared_http_adapter.dart';
 import 'package:eng_friend/features/chat/domain/entities/message.dart';
 import 'package:eng_friend/features/chat/domain/entities/pronunciation_result.dart';
 import 'package:eng_friend/features/chat/domain/entities/suggestion.dart';
@@ -24,7 +25,7 @@ class GeminiService implements AiService {
   // 키는 URL(?key=)이 아니라 헤더로 보낸다. URL은 Dio 오류 문자열·로그에 그대로 찍힌다(S-03).
   GeminiService({required this.apiKey, required this.model, Dio? dio})
       : _dio = dio ??
-            Dio(BaseOptions(
+            pooledDio(BaseOptions(
               baseUrl: _baseUrl,
               connectTimeout: const Duration(seconds: 30),
               receiveTimeout: const Duration(seconds: 60),

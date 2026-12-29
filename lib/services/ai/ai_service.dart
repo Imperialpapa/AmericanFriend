@@ -10,6 +10,26 @@ import 'package:eng_friend/services/language/app_language.dart';
 Iterable<Message> nonEmptyHistory(Iterable<Message> history) =>
     history.where((m) => m.content.trim().isNotEmpty);
 
+/// 대화 요청에 싣는 최근 메시지 수(약 12턴).
+const int chatHistoryWindow = 24;
+
+/// 제안 요청에 싣는 최근 메시지 수. 다음 한 마디만 고르면 돼서 짧다.
+const int suggestionHistoryWindow = 6;
+
+/// 빈 메시지를 뺀 히스토리의 최근 [max]개. 전체를 매번 보내면 대화가 길수록 턴마다
+/// 토큰이 늘고, 무료 티어는 서버 상한(60개·4만 자)에 걸려 대화가 끊긴다(tobe A-10).
+/// 잘라서 assistant로 시작하게 되면 user가 나올 때까지 더 뺀다 — Claude·Gemini는
+/// user로 시작해야 한다. 자르지 않은 짧은 대화는 그대로 둔다.
+List<Message> recentHistory(Iterable<Message> history, int max) {
+  final messages = nonEmptyHistory(history).toList();
+  if (messages.length <= max) return messages;
+  var start = messages.length - max;
+  while (start < messages.length && messages[start].role != MessageRole.user) {
+    start++;
+  }
+  return messages.sublist(start);
+}
+
 /// 제공자가 답변을 막았다(Gemini finishReason SAFETY 등).
 /// 조용히 끝내면 빈 답변과 구분이 안 되고, 다시 보내도 같은 결과라 따로 올린다.
 class AiResponseBlockedException implements Exception {

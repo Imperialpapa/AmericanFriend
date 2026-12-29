@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:eng_friend/core/constants/app_constants.dart';
+import 'package:eng_friend/core/network/shared_http_adapter.dart';
 import 'package:eng_friend/features/chat/domain/entities/message.dart';
 import 'package:eng_friend/features/chat/domain/entities/pronunciation_result.dart';
 import 'package:eng_friend/features/chat/domain/entities/suggestion.dart';
@@ -59,7 +60,7 @@ class FreeTierAiService implements AiService {
 
   FreeTierAiService({required this.baseUrl, required this.deviceId, Dio? dio})
       : _dio = dio ??
-            Dio(BaseOptions(
+            pooledDio(BaseOptions(
               baseUrl: baseUrl,
               connectTimeout: const Duration(seconds: 30),
               receiveTimeout: const Duration(seconds: 60),
@@ -69,6 +70,10 @@ class FreeTierAiService implements AiService {
                 'User-Agent': 'KoreanFriend/${AppConstants.appVersion}',
               },
             ));
+
+  /// 요청 종류. 서버가 일별 집계에서 대화·제안·레벨·발음을 나눠 센다(backend/lib/stats.ts).
+  static Options _kind(String kind, {ResponseType? responseType}) =>
+      Options(headers: {'x-kind': kind}, responseType: responseType);
 
   FreeTierRateLimitException? _rateLimitFrom(DioException e) {
     final statusCode = e.response?.statusCode;
@@ -117,15 +122,17 @@ class FreeTierAiService implements AiService {
     required int userLevel,
   }) async {
     try {
-      final response = await _dio.post('/api/v1/chat/completions', data: {
-        'messages': [
-          {'role': 'system', 'content': systemPrompt},
-          ...nonEmptyHistory(conversationHistory).map((m) => {
-                'role': m.role == MessageRole.user ? 'user' : 'assistant',
-                'content': m.content,
-              }),
-        ],
-      });
+      final response = await _dio.post('/api/v1/chat/completions',
+          data: {
+            'messages': [
+              {'role': 'system', 'content': systemPrompt},
+              ...nonEmptyHistory(conversationHistory).map((m) => {
+                    'role': m.role == MessageRole.user ? 'user' : 'assistant',
+                    'content': m.content,
+                  }),
+            ],
+          },
+          options: _kind('chat'));
       final choices = response.data['choices'] as List;
       return choices.first['message']['content'] as String;
     } on DioException catch (e) {
@@ -153,7 +160,7 @@ class FreeTierAiService implements AiService {
                 }),
           ],
         },
-        options: Options(responseType: ResponseType.stream),
+        options: _kind('chat', responseType: ResponseType.stream),
       );
     } on DioException catch (e) {
       _throwError(e);
@@ -201,16 +208,19 @@ class FreeTierAiService implements AiService {
         .join('\n');
 
     try {
-      final response = await _dio.post('/api/v1/chat/completions', data: {
-        'messages': [
-          {
-            'role': 'system',
-            'content': LevelPrompt.build(
-                nativeLanguage: nativeLanguage, targetLanguage: targetLanguage)
+      final response = await _dio.post('/api/v1/chat/completions',
+          data: {
+            'messages': [
+              {
+                'role': 'system',
+                'content': LevelPrompt.build(
+                    nativeLanguage: nativeLanguage,
+                    targetLanguage: targetLanguage)
+              },
+              {'role': 'user', 'content': userMessages},
+            ],
           },
-          {'role': 'user', 'content': userMessages},
-        ],
-      });
+          options: _kind('level'));
       final choices = response.data['choices'] as List;
       return parseLevelAssessment(choices.first['message']['content'] as String);
     } catch (_) {
@@ -223,11 +233,13 @@ class FreeTierAiService implements AiService {
     required String prompt,
   }) async {
     try {
-      final response = await _dio.post('/api/v1/chat/completions', data: {
-        'messages': [
-          {'role': 'user', 'content': prompt},
-        ],
-      });
+      final response = await _dio.post('/api/v1/chat/completions',
+          data: {
+            'messages': [
+              {'role': 'user', 'content': prompt},
+            ],
+          },
+          options: _kind('pron'));
       final choices = response.data['choices'] as List;
       return PronunciationResult.fromJson(
           extractJson(choices.first['message']['content'] as String));
@@ -263,9 +275,8 @@ class FreeTierAiService implements AiService {
     });
 
     try {
-      final response = await _dio.post('/api/v1/chat/completions', data: {
-        'messages': messages,
-      });
+      final response = await _dio.post('/api/v1/chat/completions',
+          data: {'messages': messages}, options: _kind('suggest'));
       final choices = response.data['choices'] as List;
       return parseSuggestions(choices.first['message']['content'] as String);
     } catch (_) {

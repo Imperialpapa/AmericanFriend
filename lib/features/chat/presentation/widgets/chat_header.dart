@@ -7,10 +7,14 @@ import 'package:eng_friend/core/theme/app_typography.dart';
 import 'package:eng_friend/core/widgets/alex_avatar.dart';
 import 'package:eng_friend/core/widgets/kf_pill.dart';
 import 'package:eng_friend/core/widgets/kf_streak_chip.dart';
+import 'package:eng_friend/di/service_providers.dart';
+import 'package:eng_friend/features/chat/presentation/providers/chat_provider.dart';
 import 'package:eng_friend/features/level/presentation/providers/level_provider.dart';
 import 'package:eng_friend/features/mission/presentation/providers/mission_provider.dart';
 import 'package:eng_friend/features/streak/presentation/providers/streak_provider.dart';
 import 'package:eng_friend/features/topic/presentation/providers/topic_provider.dart';
+import 'package:eng_friend/features/voice/domain/entities/voice_state.dart';
+import 'package:eng_friend/features/voice/presentation/providers/voice_provider.dart';
 import 'package:eng_friend/features/settings/presentation/screens/settings_screen.dart';
 import 'package:eng_friend/l10n/app_localizations.dart';
 
@@ -48,7 +52,7 @@ class ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  const AlexAvatar(size: 38, emotion: AlexEmotion.listening),
+                  const _LiveAlex(),
                   Positioned(
                     right: -1,
                     bottom: -1,
@@ -169,5 +173,28 @@ class ChatHeader extends ConsumerWidget implements PreferredSizeWidget {
         ),
       ],
     );
+  }
+}
+
+/// 대화 상태를 따라 표정이 바뀌는 헤더 알렉스.
+/// 듣는 중 → listening, 답을 만드는 중 → thinking, 소리 내 읽는 중 → 들썩임.
+/// 헤더 전체가 아니라 이 위젯만 다시 그려지도록 따로 watch한다.
+class _LiveAlex extends ConsumerWidget {
+  const _LiveAlex();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final voiceStatus = ref.watch(voiceProvider.select((s) => s.status));
+    final aiTyping = ref.watch(chatProvider.select((s) => s.isAiTyping));
+    final speaking = ref.watch(ttsSpeakingProvider).valueOrNull ?? false;
+
+    final emotion = switch ((voiceStatus, aiTyping, speaking)) {
+      (VoiceStatus.listening, _, _) => AlexEmotion.listening,
+      (_, _, true) => AlexEmotion.calm,
+      (_, true, _) || (VoiceStatus.processing, _, _) => AlexEmotion.thinking,
+      _ => AlexEmotion.calm,
+    };
+
+    return AlexAvatar(size: 38, emotion: emotion, speaking: speaking);
   }
 }
